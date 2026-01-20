@@ -1,0 +1,23 @@
+import os
+import sqlite3
+from fastapi import FastAPI, Request
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+
+app = FastAPI()
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
+templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
+
+@app.get("/")
+async def home(request: Request):
+    conn = sqlite3.connect(os.path.join(BASE_DIR, 'factflow.db'))
+    conn.row_factory = sqlite3.Row
+    news = conn.execute('SELECT * FROM news ORDER BY created_at DESC LIMIT 20').fetchall()
+    conn.close()
+    return templates.TemplateResponse("index.html", {"request": request, "news": news})
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="2a01:4f9:c013:45fd::2", port=80)

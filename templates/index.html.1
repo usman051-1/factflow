@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@900&display=swap');</style>
+</head>
+<body class="bg-white max-w-6xl mx-auto px-6 py-4 font-serif">
+    <header class="border-b-4 border-black text-center mb-8">
+        <h1 class="text-8xl font-black tracking-tighter font-['Playfair_Display']">FACTFLOW</h1>
+        <p class="uppercase text-xs font-bold tracking-widest py-2">World Aggregator Hub</p>
+    </header>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+        {% for item in news %}
+        <div class="border-b border-gray-200 pb-6">
+            <img src="{{ item.local_image or item.image_url }}" class="w-full h-48 object-cover grayscale mb-4">
+            <span class="text-red-700 font-bold text-xs uppercase">{{ item.source }}</span>
+            <h2 class="text-2xl font-bold my-2 leading-tight">{{ item.title }}</h2>
+            <p class="text-sm text-gray-600 leading-snug">{{ item.excerpt }}</p>
+        </div>
+        {% endfor %}
+    </div>
+</body>
+</html>
