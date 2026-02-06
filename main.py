@@ -16,14 +16,48 @@ def get_db():
     conn.row_factory = sqlite3.Row
     return conn
 
+def make_page_list(current: int, total: int, radius: int = 2):
+    """
+    Return a list containing page numbers and '...' markers to render a compact pagination control.
+
+    Example for current=10, total=20, radius=2:
+    [1, '...', 8, 9, 10, 11, 12, '...', 20]
+    """
+    if total <= 1:
+        return [1]
+
+    pages = []
+    left = max(1, current - radius)
+    right = min(total, current + radius)
+
+    # always include first page
+    if left > 1:
+        pages.append(1)
+        if left > 2:
+            pages.append('...')
+
+    for p in range(left, right + 1):
+        pages.append(p)
+
+    # always include last page
+    if right < total:
+        if right < total - 1:
+            pages.append('...')
+        pages.append(total)
+
+    return pages
+
 @app.get("/")
 async def home(request: Request, page: int = 1, cat: str = None):
     limit = 15
+    # sanitize page param
+    page = max(1, int(page))
+
     offset = (page - 1) * limit
-    
+
     conn = get_db()
     cursor = conn.cursor()
-    
+
     if cat:
         query = 'SELECT * FROM news WHERE category = ? ORDER BY created_at DESC LIMIT ? OFFSET ?'
         news = cursor.execute(query, (cat, limit, offset)).fetchall()
@@ -32,15 +66,19 @@ async def home(request: Request, page: int = 1, cat: str = None):
         query = 'SELECT * FROM news ORDER BY created_at DESC LIMIT ? OFFSET ?'
         news = cursor.execute(query, (limit, offset)).fetchall()
         total_count = cursor.execute('SELECT COUNT(*) FROM news').fetchone()[0]
-        
-    total_pages = math.ceil(total_count / limit)
+
+    total_pages = max(1, math.ceil(total_count / limit))
+    # make compact page list (adjust radius to show more/fewer nearby pages)
+    pages = make_page_list(page, total_pages, radius=2)
+
     conn.close()
 
     return templates.TemplateResponse("index.html", {
-        "request": request, 
-        "news": news, 
-        "current_page": page, 
+        "request": request,
+        "news": news,
+        "current_page": page,
         "total_pages": total_pages,
+        "pages": pages,
         "active_cat": cat
     })
 
